@@ -1,0 +1,1 @@
+ALTER TABLE glossary_terms DROP CONSTRAINT unique_novel_source_term;

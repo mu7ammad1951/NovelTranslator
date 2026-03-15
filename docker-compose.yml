@@ -1,0 +1,54 @@
+# LOCAL DEVELOPMENT ONLY
+# Do not use this file for production deployments.
+# Sensitive values should be overridden via host environment variables or a .env file.
+services:
+  db:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-novel_admin}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-local_secret}
+      POSTGRES_DB: ${POSTGRES_DB:-novel_translator}
+    ports:
+      - "${DB_PORT:-5432}:5432"
+    volumes:
+      - ./.pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-novel_admin} -d ${POSTGRES_DB:-novel_translator}"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "${PORT:-8080}:8080"
+    volumes:
+      - ./config.json:/app/config.json
+    environment:
+      DATABASE_URL: "postgres://${POSTGRES_USER:-novel_admin}:${POSTGRES_PASSWORD:-local_secret}@db:5432/${POSTGRES_DB:-novel_translator}?sslmode=disable"
+      GEMINI_API_KEY: "${GEMINI_API_KEY}"
+      OPENAI_API_KEY: "${OPENAI_API_KEY}"
+      JWT_SECRET: "${JWT_SECRET:-super_secret_dev_key}"
+      INITIAL_ADMIN_USER: "${INITIAL_ADMIN_USER:-admin}"
+      INITIAL_ADMIN_PASS: "${INITIAL_ADMIN_PASS:-admin}"
+      PORT: "${PORT:-8080}"
+      APP_MODE: "${APP_MODE:-all}"
+      READER_CORS_ALLOW_ORIGIN: "${READER_CORS_ALLOW_ORIGIN:-http://localhost:5173}"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: ./reader-ui
+      dockerfile: Dockerfile
+    ports:
+      - "${FRONTEND_PORT:-5173}:5173"
+    volumes:
+      - ./reader-ui/src:/app/src
+      - ./reader-ui/index.html:/app/index.html
+    environment:
+      VITE_API_URL: "${VITE_API_URL:-http://backend:8080}"
+

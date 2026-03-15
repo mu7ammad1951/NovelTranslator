@@ -1,0 +1,1 @@
+ALTER TABLE novels ADD COLUMN extract_glossary BOOLEAN NOT NULL DEFAULT true;
